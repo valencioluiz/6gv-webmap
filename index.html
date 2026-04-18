@@ -1,0 +1,1120 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <link rel="stylesheet" href="css/leaflet.css">
+        <link rel="stylesheet" href="css/L.Control.Layers.Tree.css">
+        <link rel="stylesheet" href="css/qgis2web.css">
+        <link rel="stylesheet" href="css/fontawesome-all.min.css">
+        <link rel="stylesheet" href="css/leaflet.photon.css">
+        <style>
+       html, body {
+    height: 100%;
+    margin: 0;
+}
+
+#map {
+    width: 100%;
+    height: 100vh;
+    position: relative;
+}
+        </style>
+        <title>Six Grave Violations Against Children in Armed Conflict</title>
+    </head>
+    <body>
+        <div id="map">
+            <button id="infoBtn" onclick="toggleInfoPanel()">𝐢</button>
+            <div id="infoPanel">
+  <h3>Map Information</h3>
+
+  <p><b>Six Grave Violations:</b><br></p>
+  It represents severe aggressions against children in armed conflict context, perpetraded by different actors, distributed in the most affected areas accross the world.  This map has the purpose to offer a big picture, illustrate and simplify the topic for newcomers. The concept is composed by: 
+  <ul>
+  <li>(a) killing and maiming (e.g. severe injuries, multilation and death)</li>
+  <li>(b) recruitment and use (e.g. child soldiers, messengers, guards)</li>
+  <li>(c) children sexual violence (e.g. rape, gang rape, forced marriage, exploitation)</li>
+  <li>(d) children abduction</li>
+  <li>(e) attacks against schools and hospitals</li>
+  <li>(f) denial of humanitarian access</li>
+  </ul>
+
+  <p><b>Data Information:</b><br></p>
+    <ul>
+	  <li>The data is displayed as a choropleth map, which means the ratio of Six Grave Violations (in accumulated values from 2014 to 2024) per child population in 2024, represented in percentage.</li>
+	  <li>The <code>denial of humanitarian access</code> is displayed only the five most affected areas during the period.</li>
+	  <li>Avoiding to overpopulate map, <code>attacks against schools and hospitals</code>,<code>children sexual violence</code> and <code>children abduction</code> datapoints displays only the ten most affected areas for each topic in the map.</li>
+      <li>Tip: you will see the <code>country resume</code> by clicking on each of them. </li>
+    </ul> 
+</div>
+
+<div id="customAttribution">
+<p><b>© Map Compiled by Luiz Valencio, 2026</b>. Based on data from <a href="https://childrenandarmedconflict.un.org/document-type/annual-reports/" target="_blank">United Nations Office of the Special Representative of the Secretary-General for Children and Armed Conflict (OSRSG - CAAC)</a>, annuals reports from 2014 to 2024, and <a href="https://data.unicef.org/resources/sowc-2025/" target="_blank">UNICEF (State of the World's Children 2025).</a> Accessed in April 2026.</p>
+</div>
+        </div>
+        <script src="js/qgis2web_expressions.js"></script>
+        <script src="js/leaflet.js"></script>
+        <script src="js/L.Control.Layers.Tree.min.js"></script>
+        <script src="js/leaflet.rotatedMarker.js"></script>
+        <script src="js/leaflet.pattern.js"></script>
+        <script src="js/leaflet-hash.js"></script>
+        <script src="js/Autolinker.min.js"></script>
+        <script src="js/rbush.min.js"></script>
+        <script src="js/labelgun.min.js"></script>
+        <script src="js/labels.js"></script>
+        <script src="js/leaflet.photon.js"></script>
+        <script src="data/Oceanmask_0.js"></script>
+        <script src="data/ocean_labels_1.js"></script>
+        <script src="data/SixGraveViolationsAgainstChildreninArmedConflictperchildpopulationfrom2014to2024in_2.js"></script>
+        <script src="data/Top5DenialofHumanitarianAccess_3.js"></script>
+        <script src="data/ChildrenAbduction_4.js"></script>
+        <script src="data/recruitmentanduse_5.js"></script>
+        <script src="data/KillingandMaiming_6.js"></script>
+        <script src="data/ChildrenSexualViolence_7.js"></script>
+        <script src="data/AttacksAgainstSchoolsandHospitals_8.js"></script>
+        <script src="data/Graticules_9.js"></script>
+        <script>
+        var map = L.map('map', {
+            zoomControl:false, maxZoom:5, minZoom:1
+        }).fitBounds([[-28.186628841870466,-19.659697105817393],[28.88705112758443,68.22143983781675]]);
+        window.addEventListener('resize', function () {
+        map.invalidateSize();
+        });
+        var hash = new L.Hash(map);
+        map.attributionControl.setPrefix('<a href="https://github.com/tomchadwin/qgis2web" target="_blank">qgis2web</a> &middot; <a href="https://leafletjs.com" title="A JS library for interactive maps">Leaflet</a> &middot; <a href="https://qgis.org">QGIS</a>');
+        var autolinker = new Autolinker({truncate: {length: 30, location: 'smart'}});
+        // remove popup's row if "visible-with-data"
+        function removeEmptyRowsFromPopupContent(content, feature) {
+         var tempDiv = document.createElement('div');
+         tempDiv.innerHTML = content;
+         var rows = tempDiv.querySelectorAll('tr');
+         for (var i = 0; i < rows.length; i++) {
+             var td = rows[i].querySelector('td.visible-with-data');
+             var key = td ? td.id : '';
+             if (td && td.classList.contains('visible-with-data') && feature.properties[key] == null) {
+                 rows[i].parentNode.removeChild(rows[i]);
+             }
+         }
+         return tempDiv.innerHTML;
+        }
+        // modify popup if contains media
+        function addClassToPopupIfMedia(content, popup) {
+            var tempDiv = document.createElement('div');
+            tempDiv.innerHTML = content;
+            var imgTd = tempDiv.querySelector('td img');
+            if (imgTd) {
+                var src = imgTd.getAttribute('src');
+                if (/\.(jpg|jpeg|png|gif|bmp|webp|avif)$/i.test(src)) {
+                    popup._contentNode.classList.add('media');
+                    setTimeout(function() {
+                        popup.update();
+                    }, 10);
+                } else if (/\.(mp3|wav|ogg|aac)$/i.test(src)) {
+                    var audio = document.createElement('audio');
+                    audio.controls = true;
+                    audio.src = src;
+                    imgTd.parentNode.replaceChild(audio, imgTd);
+                    popup._contentNode.classList.add('media');
+                    setTimeout(function() {
+                        popup.setContent(tempDiv.innerHTML);
+                        popup.update();
+                    }, 10);
+                } else if (/\.(mp4|webm|ogg|mov)$/i.test(src)) {
+                    var video = document.createElement('video');
+                    video.controls = true;
+                    video.src = src;
+                    video.style.width = "400px";
+                    video.style.height = "300px";
+                    video.style.maxHeight = "60vh";
+                    video.style.maxWidth = "60vw";
+                    imgTd.parentNode.replaceChild(video, imgTd);
+                    popup._contentNode.classList.add('media');
+                    // Aggiorna il popup quando il video carica i metadati
+                    video.addEventListener('loadedmetadata', function() {
+                        popup.update();
+                    });
+                    setTimeout(function() {
+                        popup.setContent(tempDiv.innerHTML);
+                        popup.update();
+                    }, 10);
+                } else {
+                    popup._contentNode.classList.remove('media');
+                }
+            } else {
+                popup._contentNode.classList.remove('media');
+            }
+        }
+        var title = new L.Control({'position':'topright'});
+        title.onAdd = function (map) {
+            this._div = L.DomUtil.create('div', 'info');
+            this.update();
+            return this._div;
+        };
+        title.update = function () {
+            this._div.innerHTML = '<h2>Six Grave Violations Against Children in Armed Conflict</h2>';
+        };
+        title.addTo(map);
+        var abstract = new L.Control({'position':'topright'});
+        abstract.onAdd = function (map) {
+            this._div = L.DomUtil.create('div',
+            'leaflet-control abstract');
+            this._div.id = 'abstract'
+
+                abstract.show();
+                return this._div;
+            };
+            abstract.show = function () {
+                this._div.classList.remove("abstract");
+                this._div.classList.add("abstractUncollapsed");
+                this._div.innerHTML = 'This a thematic map setting the last decade performance on Six Grave Violations, based on UN OSRGS-CAAC Annual Reports from 2014 to 2024. ';
+        };
+        abstract.addTo(map);
+        var zoomControl = L.control.zoom({
+            position: 'topleft'
+        }).addTo(map);
+        var bounds_group = new L.featureGroup([]);
+        function setBounds() {
+        }
+        function pop_Oceanmask_0(feature, layer) {
+        }
+
+        function style_Oceanmask_0_0() {
+            return {
+                pane: 'pane_Oceanmask_0',
+                opacity: 1,
+                color: 'rgba(154,215,219,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(209,233,255,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_Oceanmask_0');
+        map.getPane('pane_Oceanmask_0').style.zIndex = 400;
+        map.getPane('pane_Oceanmask_0').style['mix-blend-mode'] = 'normal';
+        var layer_Oceanmask_0 = new L.geoJson(json_Oceanmask_0, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_Oceanmask_0',
+            layerName: 'layer_Oceanmask_0',
+            pane: 'pane_Oceanmask_0',
+            onEachFeature: pop_Oceanmask_0,
+            style: style_Oceanmask_0_0,
+        });
+        bounds_group.addLayer(layer_Oceanmask_0);
+        map.addLayer(layer_Oceanmask_0);
+        function pop_ocean_labels_1(feature, layer) {
+            var popupContent = '<table>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_ocean_labels_1_0() {
+            return {
+                fill: false,
+                stroke: false,
+                interactive: false
+            }
+        }
+        map.createPane('pane_ocean_labels_1');
+        map.getPane('pane_ocean_labels_1').style.zIndex = 401;
+        map.getPane('pane_ocean_labels_1').style['mix-blend-mode'] = 'normal';
+        var layer_ocean_labels_1 = new L.geoJson(json_ocean_labels_1, {
+            attribution: '',
+            interactive: false,
+            dataVar: 'json_ocean_labels_1',
+            layerName: 'layer_ocean_labels_1',
+            pane: 'pane_ocean_labels_1',
+            onEachFeature: pop_ocean_labels_1,
+            pointToLayer: function (feature, latlng) {
+                var context = {
+                    feature: feature,
+                    variables: {}
+                };
+                return L.circleMarker(latlng, style_ocean_labels_1_0(feature));
+            },
+        });
+        bounds_group.addLayer(layer_ocean_labels_1);
+        map.addLayer(layer_ocean_labels_1);
+        function pop_SixGraveViolationsAgainstChildreninArmedConflictperchildpopulationfrom2014to2024in_2(feature, layer) {
+            var p = feature.properties;
+
+var popupContent =
+'<div class="menu">' +
+
+    '<h2>' + (p.six_grave_violations_country || '') + '</h2>' +
+
+    '<ul>' +
+
+        '<li><b>ISO A3:</b> ' + (p.ISO_A3 || '') + '</li>' +
+        '<li><b>6GV:</b> ' + (p["6GV"] || '') + '</li>' +
+
+        '<li><b>Population (<18):</b> ' + (p.six_grave_violations_child_population || '') + '</li>' +
+        '<li><b>Recruitment:</b> ' + (p.six_grave_violations_children_recruitment_and_use || '') + '</li>' +
+        '<li><b>Killing & maiming:</b> ' + (p.six_grave_violations_children_killing_and_maiming || '') + '</li>' +
+        '<li><b>Sexual violence:</b> ' + (p.six_grave_violations_children_sexual_violence || '') + '</li>' +
+        '<li><b>Schools/hospitals:</b> ' + (p.six_grave_violations_attacks_against_schools_and_hospitals || '') + '</li>' +
+        '<li><b>Abduction:</b> ' + (p.six_grave_violations_children_abduction || '') + '</li>' +
+        '<li><b>Humanitarian access:</b> ' + (p.six_grave_violations_denial_of_humanitarian_access || '') + '</li>' +
+
+        '<li><b>Total:</b> ' + (p.six_grave_violations_Six_Grave_Violations || '') + '</li>' +
+
+    '</ul>' +
+
+'</div>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_SixGraveViolationsAgainstChildreninArmedConflictperchildpopulationfrom2014to2024in_2_0(feature) {
+            if (feature.properties['6GV'] >= -1.000000 && feature.properties['6GV'] <= 0.000000 ) {
+                return {
+                pane: 'pane_SixGraveViolationsAgainstChildreninArmedConflictperchildpopulationfrom2014to2024in_2',
+                opacity: 1,
+                color: 'rgba(234,234,235,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(185,187,190,1.0)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['6GV'] >= 0.000000 && feature.properties['6GV'] <= 10.000000 ) {
+                return {
+                pane: 'pane_SixGraveViolationsAgainstChildreninArmedConflictperchildpopulationfrom2014to2024in_2',
+                opacity: 1,
+                color: 'rgba(234,234,235,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(191,214,232,1.0)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['6GV'] >= 10.000000 && feature.properties['6GV'] <= 30.000000 ) {
+                return {
+                pane: 'pane_SixGraveViolationsAgainstChildreninArmedConflictperchildpopulationfrom2014to2024in_2',
+                opacity: 1,
+                color: 'rgba(234,234,235,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(156,172,210,1.0)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['6GV'] >= 30.000000 && feature.properties['6GV'] <= 60.000000 ) {
+                return {
+                pane: 'pane_SixGraveViolationsAgainstChildreninArmedConflictperchildpopulationfrom2014to2024in_2',
+                opacity: 1,
+                color: 'rgba(234,234,235,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(138,124,186,1.0)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['6GV'] >= 60.000000 && feature.properties['6GV'] <= 90.000000 ) {
+                return {
+                pane: 'pane_SixGraveViolationsAgainstChildreninArmedConflictperchildpopulationfrom2014to2024in_2',
+                opacity: 1,
+                color: 'rgba(234,234,235,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(135,72,158,1.0)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['6GV'] >= 90.000000 && feature.properties['6GV'] <= 2151.000000 ) {
+                return {
+                pane: 'pane_SixGraveViolationsAgainstChildreninArmedConflictperchildpopulationfrom2014to2024in_2',
+                opacity: 1,
+                color: 'rgba(234,234,235,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(129,15,124,1.0)',
+                interactive: true,
+            }
+            }
+        }
+        map.createPane('pane_SixGraveViolationsAgainstChildreninArmedConflictperchildpopulationfrom2014to2024in_2');
+        map.getPane('pane_SixGraveViolationsAgainstChildreninArmedConflictperchildpopulationfrom2014to2024in_2').style.zIndex = 402;
+        map.getPane('pane_SixGraveViolationsAgainstChildreninArmedConflictperchildpopulationfrom2014to2024in_2').style['mix-blend-mode'] = 'normal';
+        var layer_SixGraveViolationsAgainstChildreninArmedConflictperchildpopulationfrom2014to2024in_2 = new L.geoJson(json_SixGraveViolationsAgainstChildreninArmedConflictperchildpopulationfrom2014to2024in_2, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_SixGraveViolationsAgainstChildreninArmedConflictperchildpopulationfrom2014to2024in_2',
+            layerName: 'layer_SixGraveViolationsAgainstChildreninArmedConflictperchildpopulationfrom2014to2024in_2',
+            pane: 'pane_SixGraveViolationsAgainstChildreninArmedConflictperchildpopulationfrom2014to2024in_2',
+            onEachFeature: pop_SixGraveViolationsAgainstChildreninArmedConflictperchildpopulationfrom2014to2024in_2,
+            style: style_SixGraveViolationsAgainstChildreninArmedConflictperchildpopulationfrom2014to2024in_2_0,
+        });
+        bounds_group.addLayer(layer_SixGraveViolationsAgainstChildreninArmedConflictperchildpopulationfrom2014to2024in_2);
+        map.addLayer(layer_SixGraveViolationsAgainstChildreninArmedConflictperchildpopulationfrom2014to2024in_2);
+        function pop_Top5DenialofHumanitarianAccess_3(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['6GV'] !== null ? autolinker.link(String(feature.properties['6GV']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['six_grave_'] !== null ? autolinker.link(String(feature.properties['six_grave_']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['six_grav_1'] !== null ? autolinker.link(String(feature.properties['six_grav_1']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['six_grav_2'] !== null ? autolinker.link(String(feature.properties['six_grav_2']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['six_grav_3'] !== null ? autolinker.link(String(feature.properties['six_grav_3']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['six_grav_4'] !== null ? autolinker.link(String(feature.properties['six_grav_4']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['six_grav_5'] !== null ? autolinker.link(String(feature.properties['six_grav_5']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['six_grav_6'] !== null ? autolinker.link(String(feature.properties['six_grav_6']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['six_grav_7'] !== null ? autolinker.link(String(feature.properties['six_grav_7']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['six_grav_8'] !== null ? autolinker.link(String(feature.properties['six_grav_8']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['six_grav_9'] !== null ? autolinker.link(String(feature.properties['six_grav_9']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_Top5DenialofHumanitarianAccess_3_0() {
+            return {
+                pane: 'pane_Top5DenialofHumanitarianAccess_3',
+                opacity: 1,
+                color: 'rgba(255,51,51,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 2.0,
+                fillOpacity: 0,
+                interactive: false,
+            }
+        }
+        map.createPane('pane_Top5DenialofHumanitarianAccess_3');
+        map.getPane('pane_Top5DenialofHumanitarianAccess_3').style.zIndex = 403;
+        map.getPane('pane_Top5DenialofHumanitarianAccess_3').style['mix-blend-mode'] = 'normal';
+        var layer_Top5DenialofHumanitarianAccess_3 = new L.geoJson(json_Top5DenialofHumanitarianAccess_3, {
+            attribution: '',
+            interactive: false,
+            dataVar: 'json_Top5DenialofHumanitarianAccess_3',
+            layerName: 'layer_Top5DenialofHumanitarianAccess_3',
+            pane: 'pane_Top5DenialofHumanitarianAccess_3',
+            onEachFeature: pop_Top5DenialofHumanitarianAccess_3,
+            style: style_Top5DenialofHumanitarianAccess_3_0,
+        });
+        bounds_group.addLayer(layer_Top5DenialofHumanitarianAccess_3);
+        map.addLayer(layer_Top5DenialofHumanitarianAccess_3);
+        function pop_ChildrenAbduction_4(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['fid'] !== null ? autolinker.link(String(feature.properties['fid']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">rank</th>\
+                        <td class="visible-with-data" id="rank">' + (feature.properties['rank'] !== null ? autolinker.link(String(feature.properties['rank']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">six_grave_violations_country</th>\
+                        <td class="visible-with-data" id="six_grave_violations_country">' + (feature.properties['six_grave_violations_country'] !== null ? autolinker.link(String(feature.properties['six_grave_violations_country']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">six_grave_violations_children_abduction</th>\
+                        <td class="visible-with-data" id="six_grave_violations_children_abduction">' + (feature.properties['six_grave_violations_children_abduction'] !== null ? autolinker.link(String(feature.properties['six_grave_violations_children_abduction']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_ChildrenAbduction_4_0() {
+            return {
+                pane: 'pane_ChildrenAbduction_4',
+                radius: 4.0,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(213,180,60,1.0)',
+                interactive: false,
+            }
+        }
+        map.createPane('pane_ChildrenAbduction_4');
+        map.getPane('pane_ChildrenAbduction_4').style.zIndex = 404;
+        map.getPane('pane_ChildrenAbduction_4').style['mix-blend-mode'] = 'normal';
+        var layer_ChildrenAbduction_4 = new L.geoJson(json_ChildrenAbduction_4, {
+            attribution: '',
+            interactive: false,
+            dataVar: 'json_ChildrenAbduction_4',
+            layerName: 'layer_ChildrenAbduction_4',
+            pane: 'pane_ChildrenAbduction_4',
+            onEachFeature: pop_ChildrenAbduction_4,
+            pointToLayer: function (feature, latlng) {
+                var context = {
+                    feature: feature,
+                    variables: {}
+                };
+                return L.circleMarker(latlng, style_ChildrenAbduction_4_0(feature));
+            },
+        });
+        bounds_group.addLayer(layer_ChildrenAbduction_4);
+        map.addLayer(layer_ChildrenAbduction_4);
+        function pop_recruitmentanduse_5(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['fid'] !== null ? autolinker.link(String(feature.properties['fid']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['rank'] !== null ? autolinker.link(String(feature.properties['rank']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['six_grave_violations_country'] !== null ? autolinker.link(String(feature.properties['six_grave_violations_country']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['six_grave_violations_children_recruitment_and_use'] !== null ? autolinker.link(String(feature.properties['six_grave_violations_children_recruitment_and_use']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_recruitmentanduse_5_0(feature) {
+            if (feature.properties['six_grave_violations_children_recruitment_and_use'] >= 0.000000 && feature.properties['six_grave_violations_children_recruitment_and_use'] <= 1000.000000 ) {
+                return {
+                pane: 'pane_recruitmentanduse_5',
+                radius: 2.0,
+                opacity: 1,
+                color: 'rgba(244,207,15,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 7.0,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(244,207,15,1.0)',
+                interactive: false,
+            }
+            }
+            if (feature.properties['six_grave_violations_children_recruitment_and_use'] >= 1000.000000 && feature.properties['six_grave_violations_children_recruitment_and_use'] <= 3000.000000 ) {
+                return {
+                pane: 'pane_recruitmentanduse_5',
+                radius: 4.0,
+                opacity: 1,
+                color: 'rgba(244,207,15,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 7.0,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(244,207,15,1.0)',
+                interactive: false,
+            }
+            }
+            if (feature.properties['six_grave_violations_children_recruitment_and_use'] >= 3000.000000 && feature.properties['six_grave_violations_children_recruitment_and_use'] <= 6000.000000 ) {
+                return {
+                pane: 'pane_recruitmentanduse_5',
+                radius: 6.0,
+                opacity: 1,
+                color: 'rgba(244,207,15,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 7.0,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(244,207,15,1.0)',
+                interactive: false,
+            }
+            }
+            if (feature.properties['six_grave_violations_children_recruitment_and_use'] >= 6000.000000 && feature.properties['six_grave_violations_children_recruitment_and_use'] <= 26612.000000 ) {
+                return {
+                pane: 'pane_recruitmentanduse_5',
+                radius: 8.0,
+                opacity: 1,
+                color: 'rgba(244,207,15,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 7.0,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(244,207,15,1.0)',
+                interactive: false,
+            }
+            }
+        }
+        map.createPane('pane_recruitmentanduse_5');
+        map.getPane('pane_recruitmentanduse_5').style.zIndex = 405;
+        map.getPane('pane_recruitmentanduse_5').style['mix-blend-mode'] = 'normal';
+        var layer_recruitmentanduse_5 = new L.geoJson(json_recruitmentanduse_5, {
+            attribution: '',
+            interactive: false,
+            dataVar: 'json_recruitmentanduse_5',
+            layerName: 'layer_recruitmentanduse_5',
+            pane: 'pane_recruitmentanduse_5',
+            onEachFeature: pop_recruitmentanduse_5,
+            pointToLayer: function (feature, latlng) {
+                var context = {
+                    feature: feature,
+                    variables: {}
+                };
+                return L.circleMarker(latlng, style_recruitmentanduse_5_0(feature));
+            },
+        });
+        bounds_group.addLayer(layer_recruitmentanduse_5);
+        map.addLayer(layer_recruitmentanduse_5);
+        function pop_KillingandMaiming_6(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">six_grave_violations_country</th>\
+                        <td class="visible-with-data" id="six_grave_violations_country">' + (feature.properties['six_grave_violations_country'] !== null ? autolinker.link(String(feature.properties['six_grave_violations_country']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['six_grave_violations_children_killing_and_maiming'] !== null ? autolinker.link(String(feature.properties['six_grave_violations_children_killing_and_maiming']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['six_grave_violations_children_recruitment_and_use'] !== null ? autolinker.link(String(feature.properties['six_grave_violations_children_recruitment_and_use']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_KillingandMaiming_6_0(feature) {
+            if (feature.properties['six_grave_violations_children_killing_and_maiming'] >= 71.000000 && feature.properties['six_grave_violations_children_killing_and_maiming'] <= 1000.000000 ) {
+                return {
+                pane: 'pane_KillingandMaiming_6',
+                radius: 2.0,
+                opacity: 1,
+                color: 'rgba(255,0,0,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 7.0,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,0,0,1.0)',
+                interactive: false,
+            }
+            }
+            if (feature.properties['six_grave_violations_children_killing_and_maiming'] >= 1000.000000 && feature.properties['six_grave_violations_children_killing_and_maiming'] <= 3000.000000 ) {
+                return {
+                pane: 'pane_KillingandMaiming_6',
+                radius: 4.0,
+                opacity: 1,
+                color: 'rgba(255,0,0,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 7.0,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,0,0,1.0)',
+                interactive: false,
+            }
+            }
+            if (feature.properties['six_grave_violations_children_killing_and_maiming'] >= 3000.000000 && feature.properties['six_grave_violations_children_killing_and_maiming'] <= 6000.000000 ) {
+                return {
+                pane: 'pane_KillingandMaiming_6',
+                radius: 6.000000000000001,
+                opacity: 1,
+                color: 'rgba(255,0,0,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 7.0,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,0,0,1.0)',
+                interactive: false,
+            }
+            }
+            if (feature.properties['six_grave_violations_children_killing_and_maiming'] >= 6000.000000 && feature.properties['six_grave_violations_children_killing_and_maiming'] <= 25125.000000 ) {
+                return {
+                pane: 'pane_KillingandMaiming_6',
+                radius: 8.000000000000004,
+                opacity: 1,
+                color: 'rgba(255,0,0,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 7.0,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,0,0,1.0)',
+                interactive: false,
+            }
+            }
+        }
+        map.createPane('pane_KillingandMaiming_6');
+        map.getPane('pane_KillingandMaiming_6').style.zIndex = 406;
+        map.getPane('pane_KillingandMaiming_6').style['mix-blend-mode'] = 'normal';
+        var layer_KillingandMaiming_6 = new L.geoJson(json_KillingandMaiming_6, {
+            attribution: '',
+            interactive: false,
+            dataVar: 'json_KillingandMaiming_6',
+            layerName: 'layer_KillingandMaiming_6',
+            pane: 'pane_KillingandMaiming_6',
+            onEachFeature: pop_KillingandMaiming_6,
+            pointToLayer: function (feature, latlng) {
+                var context = {
+                    feature: feature,
+                    variables: {}
+                };
+                return L.circleMarker(latlng, style_KillingandMaiming_6_0(feature));
+            },
+        });
+        bounds_group.addLayer(layer_KillingandMaiming_6);
+        map.addLayer(layer_KillingandMaiming_6);
+        function pop_ChildrenSexualViolence_7(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['fid'] !== null ? autolinker.link(String(feature.properties['fid']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">rank</th>\
+                        <td class="visible-with-data" id="rank">' + (feature.properties['rank'] !== null ? autolinker.link(String(feature.properties['rank']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">six_grave_violations_country</th>\
+                        <td class="visible-with-data" id="six_grave_violations_country">' + (feature.properties['six_grave_violations_country'] !== null ? autolinker.link(String(feature.properties['six_grave_violations_country']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">six_grave_violations_children_sexual_violence</th>\
+                        <td class="visible-with-data" id="six_grave_violations_children_sexual_violence">' + (feature.properties['six_grave_violations_children_sexual_violence'] !== null ? autolinker.link(String(feature.properties['six_grave_violations_children_sexual_violence']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_ChildrenSexualViolence_7_0() {
+            return {
+                pane: 'pane_ChildrenSexualViolence_7',
+                radius: 4.0,
+                opacity: 1,
+                color: 'rgba(255,255,255,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 2.0,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(200,57,229,1.0)',
+                interactive: false,
+            }
+        }
+        map.createPane('pane_ChildrenSexualViolence_7');
+        map.getPane('pane_ChildrenSexualViolence_7').style.zIndex = 407;
+        map.getPane('pane_ChildrenSexualViolence_7').style['mix-blend-mode'] = 'normal';
+        var layer_ChildrenSexualViolence_7 = new L.geoJson(json_ChildrenSexualViolence_7, {
+            attribution: '',
+            interactive: false,
+            dataVar: 'json_ChildrenSexualViolence_7',
+            layerName: 'layer_ChildrenSexualViolence_7',
+            pane: 'pane_ChildrenSexualViolence_7',
+            onEachFeature: pop_ChildrenSexualViolence_7,
+            pointToLayer: function (feature, latlng) {
+                var context = {
+                    feature: feature,
+                    variables: {}
+                };
+                return L.circleMarker(latlng, style_ChildrenSexualViolence_7_0(feature));
+            },
+        });
+        bounds_group.addLayer(layer_ChildrenSexualViolence_7);
+        map.addLayer(layer_ChildrenSexualViolence_7);
+        function pop_AttacksAgainstSchoolsandHospitals_8(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['fid'] !== null ? autolinker.link(String(feature.properties['fid']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">rank</th>\
+                        <td class="visible-with-data" id="rank">' + (feature.properties['rank'] !== null ? autolinker.link(String(feature.properties['rank']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">six_grave_violations_country</th>\
+                        <td class="visible-with-data" id="six_grave_violations_country">' + (feature.properties['six_grave_violations_country'] !== null ? autolinker.link(String(feature.properties['six_grave_violations_country']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">six_grave_violations_attacks_against_schools_and_hospitals</th>\
+                        <td class="visible-with-data" id="six_grave_violations_attacks_against_schools_and_hospitals">' + (feature.properties['six_grave_violations_attacks_against_schools_and_hospitals'] !== null ? autolinker.link(String(feature.properties['six_grave_violations_attacks_against_schools_and_hospitals']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_AttacksAgainstSchoolsandHospitals_8_0() {
+            return {
+                pane: 'pane_AttacksAgainstSchoolsandHospitals_8',
+                radius: 4.0,
+                opacity: 1,
+                color: 'rgba(0,0,0,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(0,8,8,1.0)',
+                interactive: false,
+            }
+        }
+        map.createPane('pane_AttacksAgainstSchoolsandHospitals_8');
+        map.getPane('pane_AttacksAgainstSchoolsandHospitals_8').style.zIndex = 408;
+        map.getPane('pane_AttacksAgainstSchoolsandHospitals_8').style['mix-blend-mode'] = 'normal';
+        var layer_AttacksAgainstSchoolsandHospitals_8 = new L.geoJson(json_AttacksAgainstSchoolsandHospitals_8, {
+            attribution: '',
+            interactive: false,
+            dataVar: 'json_AttacksAgainstSchoolsandHospitals_8',
+            layerName: 'layer_AttacksAgainstSchoolsandHospitals_8',
+            pane: 'pane_AttacksAgainstSchoolsandHospitals_8',
+            onEachFeature: pop_AttacksAgainstSchoolsandHospitals_8,
+            pointToLayer: function (feature, latlng) {
+                var context = {
+                    feature: feature,
+                    variables: {}
+                };
+                return L.circleMarker(latlng, style_AttacksAgainstSchoolsandHospitals_8_0(feature));
+            },
+        });
+        bounds_group.addLayer(layer_AttacksAgainstSchoolsandHospitals_8);
+        map.addLayer(layer_AttacksAgainstSchoolsandHospitals_8);
+        function pop_Graticules_9(feature, layer) {
+        }
+
+        function style_Graticules_9_0() {
+            return {
+                pane: 'pane_Graticules_9',
+                opacity: 1,
+                color: 'rgba(154,215,219,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 1.0,
+                fillOpacity: 0,
+                interactive: true,
+            }
+        }
+        map.createPane('pane_Graticules_9');
+        map.getPane('pane_Graticules_9').style.zIndex = 409;
+        map.getPane('pane_Graticules_9').style['mix-blend-mode'] = 'normal';
+        var layer_Graticules_9 = new L.geoJson(json_Graticules_9, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_Graticules_9',
+            layerName: 'layer_Graticules_9',
+            pane: 'pane_Graticules_9',
+            onEachFeature: pop_Graticules_9,
+            style: style_Graticules_9_0,
+        });
+        bounds_group.addLayer(layer_Graticules_9);
+        map.addLayer(layer_Graticules_9);
+        map.on("zoomend", function(e) {
+            if (map.getZoom() <= 19 && map.getZoom() >= 3) {
+                map.addLayer(layer_Top5DenialofHumanitarianAccess_3);
+            } else if (map.getZoom() > 19 || map.getZoom() < 3) {
+                map.removeLayer(layer_Top5DenialofHumanitarianAccess_3);
+            }
+            if (map.getZoom() <= 19 && map.getZoom() >= 3) {
+                map.addLayer(layer_ChildrenAbduction_4);
+            } else if (map.getZoom() > 19 || map.getZoom() < 3) {
+                map.removeLayer(layer_ChildrenAbduction_4);
+            }
+            if (map.getZoom() <= 19 && map.getZoom() >= 3) {
+                map.addLayer(layer_recruitmentanduse_5);
+            } else if (map.getZoom() > 19 || map.getZoom() < 3) {
+                map.removeLayer(layer_recruitmentanduse_5);
+            }
+            if (map.getZoom() <= 19 && map.getZoom() >= 3) {
+                map.addLayer(layer_KillingandMaiming_6);
+            } else if (map.getZoom() > 19 || map.getZoom() < 3) {
+                map.removeLayer(layer_KillingandMaiming_6);
+            }
+            if (map.getZoom() <= 19 && map.getZoom() >= 3) {
+                map.addLayer(layer_ChildrenSexualViolence_7);
+            } else if (map.getZoom() > 19 || map.getZoom() < 3) {
+                map.removeLayer(layer_ChildrenSexualViolence_7);
+            }
+            if (map.getZoom() <= 19 && map.getZoom() >= 3) {
+                map.addLayer(layer_AttacksAgainstSchoolsandHospitals_8);
+            } else if (map.getZoom() > 19 || map.getZoom() < 3) {
+                map.removeLayer(layer_AttacksAgainstSchoolsandHospitals_8);
+            }
+            if (map.getZoom() <= 2 && map.getZoom() >= 19) {
+                map.addLayer(layer_Graticules_9);
+            } else if (map.getZoom() > 2 || map.getZoom() < 19) {
+                map.removeLayer(layer_Graticules_9);
+            }
+        });
+            if (map.getZoom() <= 19 && map.getZoom() >= 3) {
+                map.addLayer(layer_Top5DenialofHumanitarianAccess_3);
+            } else if (map.getZoom() > 19 || map.getZoom() < 3) {
+                map.removeLayer(layer_Top5DenialofHumanitarianAccess_3);
+            }
+            if (map.getZoom() <= 19 && map.getZoom() >= 3) {
+                map.addLayer(layer_ChildrenAbduction_4);
+            } else if (map.getZoom() > 19 || map.getZoom() < 3) {
+                map.removeLayer(layer_ChildrenAbduction_4);
+            }
+            if (map.getZoom() <= 19 && map.getZoom() >= 3) {
+                map.addLayer(layer_recruitmentanduse_5);
+            } else if (map.getZoom() > 19 || map.getZoom() < 3) {
+                map.removeLayer(layer_recruitmentanduse_5);
+            }
+            if (map.getZoom() <= 19 && map.getZoom() >= 3) {
+                map.addLayer(layer_KillingandMaiming_6);
+            } else if (map.getZoom() > 19 || map.getZoom() < 3) {
+                map.removeLayer(layer_KillingandMaiming_6);
+            }
+            if (map.getZoom() <= 19 && map.getZoom() >= 3) {
+                map.addLayer(layer_ChildrenSexualViolence_7);
+            } else if (map.getZoom() > 19 || map.getZoom() < 3) {
+                map.removeLayer(layer_ChildrenSexualViolence_7);
+            }
+            if (map.getZoom() <= 19 && map.getZoom() >= 3) {
+                map.addLayer(layer_AttacksAgainstSchoolsandHospitals_8);
+            } else if (map.getZoom() > 19 || map.getZoom() < 3) {
+                map.removeLayer(layer_AttacksAgainstSchoolsandHospitals_8);
+            }
+            if (map.getZoom() <= 2 && map.getZoom() >= 19) {
+                map.addLayer(layer_Graticules_9);
+            } else if (map.getZoom() > 2 || map.getZoom() < 19) {
+                map.removeLayer(layer_Graticules_9);
+            }
+        var overlaysTree = [
+            {label: '<img src="legend/AttacksAgainstSchoolsandHospitals_8.png" /> Attacks Against Schools and Hospitals', layer: layer_AttacksAgainstSchoolsandHospitals_8},
+            {label: '<img src="legend/ChildrenSexualViolence_7.png" /> Children Sexual Violence', layer: layer_ChildrenSexualViolence_7},
+            {label: 'Killing and Maiming<br /><table><tr><td style="text-align: center;"><img src="legend/KillingandMaiming_6_1000children0.png" /></td><td><1000 children</td></tr><tr><td style="text-align: center;"><img src="legend/KillingandMaiming_6_10003000children1.png" /></td><td>1000 - 3000 children</td></tr><tr><td style="text-align: center;"><img src="legend/KillingandMaiming_6_30006000children2.png" /></td><td>3000 - 6000 children</td></tr><tr><td style="text-align: center;"><img src="legend/KillingandMaiming_6_6000children3.png" /></td><td>>6000 children</td></tr></table>', layer: layer_KillingandMaiming_6},
+            {label: 'Recruitment and Use<br /><table><tr><td style="text-align: center;"><img src="legend/recruitmentanduse_5_1000children0.png" /></td><td><1000 children</td></tr><tr><td style="text-align: center;"><img src="legend/recruitmentanduse_5_10003000children1.png" /></td><td>1000 - 3000 children</td></tr><tr><td style="text-align: center;"><img src="legend/recruitmentanduse_5_30006000children2.png" /></td><td>3000 - 6000 children</td></tr><tr><td style="text-align: center;"><img src="legend/recruitmentanduse_5_6000children3.png" /></td><td>>6000 children</td></tr></table>', layer: layer_recruitmentanduse_5},
+            {label: '<img src="legend/ChildrenAbduction_4.png" /> Children Abduction', layer: layer_ChildrenAbduction_4},
+            {label: '<img src="legend/Top5DenialofHumanitarianAccess_3.png" /> Denial of Humanitarian Access', layer: layer_Top5DenialofHumanitarianAccess_3},
+            {label: 'Six Grave Violations<br /><table><tr><td style="text-align: center;"><img src="legend/SixGraveViolationsAgainstChildreninArmedConflictperchildpopulationfrom2014to2024in_2_MissingValues0.png" /></td><td>Missing Values</td></tr><tr><td style="text-align: center;"><img src="legend/SixGraveViolationsAgainstChildreninArmedConflictperchildpopulationfrom2014to2024in_2_10VeryMild1.png" /></td><td><10% (Very Mild)</td></tr><tr><td style="text-align: center;"><img src="legend/SixGraveViolationsAgainstChildreninArmedConflictperchildpopulationfrom2014to2024in_2_1030Mild2.png" /></td><td>10 - 30% (Mild)</td></tr><tr><td style="text-align: center;"><img src="legend/SixGraveViolationsAgainstChildreninArmedConflictperchildpopulationfrom2014to2024in_2_3060Moderate3.png" /></td><td>30 - 60% (Moderate)</td></tr><tr><td style="text-align: center;"><img src="legend/SixGraveViolationsAgainstChildreninArmedConflictperchildpopulationfrom2014to2024in_2_6090Severe4.png" /></td><td>60 - 90% (Severe)</td></tr><tr><td style="text-align: center;"><img src="legend/SixGraveViolationsAgainstChildreninArmedConflictperchildpopulationfrom2014to2024in_2_90VerySevere5.png" /></td><td>>90% (Very Severe)</td></tr></table>', layer: layer_SixGraveViolationsAgainstChildreninArmedConflictperchildpopulationfrom2014to2024in_2},]
+        var lay = L.control.layers.tree(null, overlaysTree,{
+            //namedToggle: true,
+            //selectorBack: false,
+            //closedSymbol: '&#8862; &#x1f5c0;',
+            //openedSymbol: '&#8863; &#x1f5c1;',
+            //collapseAll: 'Collapse all',
+            //expandAll: 'Expand all',
+            collapsed: true,
+        });
+        lay.addTo(map);
+        map.on("zoomend", function(){
+
+                if (map.hasLayer(layer_ocean_labels_1)) {
+                    if (map.getZoom() <= 19 && map.getZoom() >= 19) {
+                        layer_ocean_labels_1.eachLayer(function (layer) {
+                            layer.openTooltip();
+                        });
+                    } else {
+                        layer_ocean_labels_1.eachLayer(function (layer) {
+                            layer.closeTooltip();
+                        });
+                    }
+                }
+        });
+        setBounds();
+        var i = 0;
+        layer_ocean_labels_1.eachLayer(function(layer) {
+            var context = {
+                feature: layer.feature,
+                variables: {}
+            };
+            layer.bindTooltip((layer.feature.properties['Name'] !== null?String('<div style="color: #323232; font-size: 9pt; font-family: \'Cardo\', sans-serif;">' + layer.feature.properties['Name']) + '</div>':''), {permanent: true, offset: [-0, -16], className: 'css_ocean_labels_1'});
+            labels.push(layer);
+            totalMarkers += 1;
+              layer.added = true;
+              addLabel(layer, i);
+              i++;
+        });
+        var i = 0;
+        layer_SixGraveViolationsAgainstChildreninArmedConflictperchildpopulationfrom2014to2024in_2.eachLayer(function(layer) {
+            var context = {
+                feature: layer.feature,
+                variables: {}
+            };
+            layer.bindTooltip((layer.feature.properties['six_grave_violations_country'] !== null?String('<div style="color: #232323; font-size: 7pt; font-family: \'Arial\', sans-serif;">' + layer.feature.properties['six_grave_violations_country']) + '</div>':''), {permanent: true, offset: [-0, -16], className: 'css_SixGraveViolationsAgainstChildreninArmedConflictperchildpopulationfrom2014to2024in_2'});
+            labels.push(layer);
+            totalMarkers += 1;
+              layer.added = true;
+              addLabel(layer, i);
+              i++;
+        });
+                if (map.hasLayer(layer_ocean_labels_1)) {
+                    if (map.getZoom() <= 19 && map.getZoom() >= 19) {
+                        layer_ocean_labels_1.eachLayer(function (layer) {
+                            layer.openTooltip();
+                        });
+                    } else {
+                        layer_ocean_labels_1.eachLayer(function (layer) {
+                            layer.closeTooltip();
+                        });
+                    }
+                }
+        resetLabels([layer_ocean_labels_1,layer_SixGraveViolationsAgainstChildreninArmedConflictperchildpopulationfrom2014to2024in_2,layer_Top5DenialofHumanitarianAccess_3]);
+        map.on("zoomend", function(){
+            resetLabels([layer_ocean_labels_1,layer_SixGraveViolationsAgainstChildreninArmedConflictperchildpopulationfrom2014to2024in_2,layer_Top5DenialofHumanitarianAccess_3]);
+        });
+        map.on("layeradd", function(){
+            resetLabels([layer_ocean_labels_1,layer_SixGraveViolationsAgainstChildreninArmedConflictperchildpopulationfrom2014to2024in_2,layer_Top5DenialofHumanitarianAccess_3]);
+        });
+        map.on("layerremove", function(){
+            resetLabels([layer_ocean_labels_1,layer_SixGraveViolationsAgainstChildreninArmedConflictperchildpopulationfrom2014to2024in_2,layer_Top5DenialofHumanitarianAccess_3]);
+        });
+        </script>
+
+<style>
+  #infoBtn {
+    position: relative;
+    top: 90px;
+    left: 10px;
+    z-index: 9999;
+
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: none;
+
+    background: #f8f8f8;
+    color: #444;
+    font-size: 18px;
+    cursor: pointer;
+
+    box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+  }
+
+  #infoBtn:hover {
+    background: lightgray;
+  }
+
+ #infoPanel {
+    position: absolute;
+    top: 60px;
+    left: 10px;
+
+    width: min(90vw, 400px);
+    max-height: 70vh;
+    overflow-y: auto;
+
+    z-index: 9998;
+    background: rgba(255,255,255,0.95);
+    padding: 12px;
+    border-radius: 6px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+
+    display: none;
+}
+
+  #infoPanel h3 {
+    margin-top: 0;
+  }
+
+  #customAttribution {
+    position: absolute;
+    bottom: 10px;
+    left: 10px;
+    z-index: 9999;
+
+    background: rgba(255,255,255,0.85);
+    padding: 6px 10px;
+    
+
+    border-radius: 4px;
+    box-shadow: 0 0 6px rgba(0,0,0,0.2);
+
+    max-width: min(90vw, 360px);
+    font-size: 11px;
+  }
+
+  #customAttribution a {
+    color: #0078A8;
+    text-decoration: none;
+  }
+
+  #customAttribution a:hover {
+    text-decoration: underline;
+  }
+</style>
+
+<script>
+function toggleInfoPanel() {
+  const panel = document.getElementById("infoPanel");
+  panel.style.display = (panel.style.display === "block") ? "none" : "block";
+}
+</script>
+    </body>
+</html>
