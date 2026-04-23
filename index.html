@@ -36,8 +36,8 @@
   <ul>
   <li>(a) killing and maiming (e.g. severe injuries, multilation and death)</li>
   <li>(b) recruitment and use (e.g. child soldiers, messengers, guards)</li>
-  <li>(c) children sexual violence (e.g. rape, gang rape, forced marriage, exploitation)</li>
-  <li>(d) children abduction</li>
+  <li>(c) sexual violence against children (e.g. rape, gang rape, forced marriage, exploitation)</li>
+  <li>(d) child abduction</li>
   <li>(e) attacks against schools and hospitals</li>
   <li>(f) denial of humanitarian access</li>
   </ul>
@@ -46,7 +46,7 @@
     <ul>
 	  <li>The data is displayed as a choropleth map, which means the ratio of Six Grave Violations (in accumulated values from 2014 to 2024) per child population in 2024, represented in percentage.</li>
 	  <li>The <code>denial of humanitarian access</code> is displayed only the five most affected areas during the period.</li>
-	  <li>Avoiding to overpopulate map, <code>attacks against schools and hospitals</code>,<code>children sexual violence</code> and <code>children abduction</code> datapoints displays only the ten most affected areas for each topic in the map.</li>
+	  <li>Avoiding to overpopulate map, <code>attacks against schools and hospitals</code>,<code>sexual violence against children</code> and <code>child abduction</code> datapoints displays only the ten most affected areas for each topic in the map.</li>
       <li>Tip: you will see the <code>country resume</code> by clicking on each of them. </li>
     </ul> 
 </div>
@@ -169,7 +169,7 @@
             abstract.show = function () {
                 this._div.classList.remove("abstract");
                 this._div.classList.add("abstractUncollapsed");
-                this._div.innerHTML = 'This a thematic map setting the last decade performance on Six Grave Violations, based on UN OSRGS-CAAC Annual Reports from 2014 to 2024. ';
+                this._div.innerHTML = 'This is a thematic map showing the performance on Six Grave Violations, based on UN OSRGS-CAAC Annual Reports from 2014 to 2024. ';
         };
         abstract.addTo(map);
         var zoomControl = L.control.zoom({
